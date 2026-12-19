@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>知るカフェ クリスマスパーティー クイズ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <!-- QRCode.js (URLからQRコード生成用) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            xmas: {
+              green: '#0f2d25',
+              greenLight: '#1a473a',
+              red: '#7f1d2d',
+              redBright: '#a52438',
+              gold: '#d4af37',
+              goldLight: '#f3e09d',
+              ivory: '#faf6ee',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background: radial-gradient(circle at top, #174035 0%, #0b211b 60%, #071612 100%);
+      color: #faf6ee;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #f3e09d 0%, #d4af37 50%, #aa8218 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .glass-card {
+      background: rgba(15, 45, 37, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .glass-ivory {
+      background: rgba(250, 246, 238, 0.96);
+      color: #1a2e28;
+      border: 2px solid #d4af37;
+    }
+    /* 雪のアニメーション */
+    .snowflake {
+      position: fixed;
+      top: -10px;
+      color: rgba(255, 255, 255, 0.22);
+      user-select: none;
+      pointer-events: none;
+      z-index: 0;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+    .bar-transition {
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    /* 社員さん吹き出しポップインアニメーション */
+    @keyframes popInBubble {
+      0% { opacity: 0; transform: scale(0.85) translateY(16px); }
+      70% { opacity: 1; transform: scale(1.03) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .bubble-pop {
+      animation: popInBubble 0.55s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+    .speech-tail::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 22px;
+      border-width: 10px 12px 10px 0;
+      border-style: solid;
+      border-color: transparent #faf6ee transparent transparent;
+    }
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b211b; }
+    ::-webkit-scrollbar-thumb { background: #d4af37; border-radius: 4px; }
+  </style>
+</head>
+<body class="relative">
+  <!-- 雪のエフェクトコンテナ -->
+  <div id="snow-container" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+  <!-- 通知トースト (alert代替) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- 汎用モーダル (confirm代替) -->
+  <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
+    <div class="glass-card rounded-2xl max-w-md w-full p-6 border-2 border-xmas-gold">
+      <h3 id="modal-title" class="text-xl font-bold text-xmas-goldLight mb-2">確認</h3>
+      <p id="modal-message" class="text-xmas-ivory/90 mb-6 text-sm leading-relaxed"></p>
+      <div class="flex justify-end gap-3">
+        <button id="modal-cancel" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold transition">キャンセル</button>
+        <button id="modal-ok" class="px-5 py-2 rounded-xl bg-xmas-redBright hover:bg-xmas-red text-white font-bold shadow transition">実行する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 接続ステータスバー -->
+  <div id="app" class="relative z-10 min-h-screen flex flex-col">
+    <!-- ヘッダー -->
+    <header class="w-full px-4 sm:px-6 py-3 flex items-center justify-between border-b border-xmas-gold/25 bg-black/25 backdrop-blur">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="app.switchView('landing')">
+        <span class="text-2xl">🎄</span>
+        <div>
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight gold-gradient-text leading-tight">
+            SHIRUCAFE Xmas Quiz
+          </h1>
+          <p class="text-[11px] text-xmas-ivory/70">個人対抗戦 全20問・リアルタイム集計</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="sync-badge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-white/10 border border-xmas-gold/30">
+          <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse" id="sync-dot"></span>
+          <span id="sync-text">接続中...</span>
+        </span>
+        <button onclick="app.switchView('player')" id="nav-player-btn" class="text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 font-semibold transition">
+          📱 参加者
+        </button>
+        <button onclick="app.switchView('host')" id="nav-host-btn" class="text-xs sm:text-sm px-3 py-1.5 rounded-xl bg-xmas-red/80 hover:bg-xmas-redBright border border-xmas-gold/40 font-semibold transition">
+          👑 幹事画面
+        </button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-6 flex flex-col">
+
+      <!-- ① ランディング / モード選択画面 -->
+      <section id="view-landing" class="flex-1 flex flex-col items-center justify-center py-6">
+        <div class="text-center max-w-2xl mb-8">
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-xmas-red/60 border border-xmas-gold/40 text-xmas-goldLight text-xs sm:text-sm font-bold mb-4">
+            ✨ 2026 SHIRUCAFE CHRISTMAS PARTY ✨
+          </div>
+          <h2 class="text-3xl sm:text-5xl font-black tracking-tight mb-4 gold-gradient-text leading-tight">
+            知るカフェ<br class="sm:hidden" />クリスマス・クイズ
+          </h2>
+          <p class="text-xmas-ivory/80 text-sm sm:text-base leading-relaxed">
+            スマホで答えてリアルタイム集計！<br />
+            第1ゾーン「知るカフェ基礎」・第2ゾーン「統括&全体データ（ニアピンあり）」・第3ゾーン「社長・社員深掘り」の全20問で1等〜8等を目指そう🎁
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-3xl">
+          <!-- 参加者カード -->
+          <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center hover:border-xmas-gold transition">
+            <div class="w-16 h-16 rounded-2xl bg-xmas-greenLight border border-xmas-gold/50 flex items-center justify-center text-3xl mb-4 shadow-lg">
+              📱
+            </div>
+            <h3 class="text-xl font-bold text-xmas-goldLight mb-2">参加者として入る</h3>
+            <p class="text-sm text-xmas-ivory/75 mb-6">ニックネームを入力してスマホから回答します。<br />回答スピードも自動で記録されます！</p>
+            <button onclick="app.switchView('player')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-xmas-gold to-amber-500 text-xmas-green font-extrabold text-lg shadow-lg hover:brightness-110 active:scale-95 transition">
+              クイズに参加する
+            </button>
+          </div>
+
+          <!-- 幹事カード -->
+          <div class="glass-card rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center hover:border-xmas-gold transition">
+            <div class="w-16 h-16 rounded-2xl bg-xmas-red border border-xmas-gold/50 flex items-center justify-center text-3xl mb-4 shadow-lg">
+              👑
+            </div>
+            <h3 class="text-xl font-bold text-xmas-goldLight mb-2">幹事・スクリーン画面</h3>
+            <p class="text-sm text-xmas-ivory/75 mb-6">進行切り替え・QR表示・回答グラフ・TOP10ランキング表示・問題編集が行えます。</p>
+            <button onclick="app.switchView('host')" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-xmas-redBright to-rose-800 text-white font-extrabold text-lg shadow-lg hover:brightness-110 active:scale-95 transition border border-xmas-gold/40">
+              管理・投影画面を開く
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ② 参加者画面 (スマホ最適化) -->
+      <section id="view-player" class="hidden flex-1 flex flex-col items-center justify-center max-w-md mx-auto w-full py-2">
+        <!-- ニックネーム登録 -->
+        <div id="player-join-box" class="glass-card rounded-3xl p-6 w-full text-center">
+          <div class="text-4xl mb-2">🎅</div>
+          <h2 class="text-2xl font-extrabold gold-gradient-text mb-1">エントリー</h2>
+          <p class="text-xs text-xmas-ivory/75 mb-5">本名または分かりやすいニックネームを入力してください</p>
+          <input id="player-name-input" type="text" maxlength="16" placeholder="例：山田たろう（早稲田）"
+            class="w-full px-4 py-3.5 rounded-2xl bg-white text-gray-900 font-bold text-center text-lg focus:outline-none focus:ring-4 focus:ring-xmas-gold/60 mb-4" />
+          <button onclick="app.joinGame()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-xmas-gold to-amber-500 text-xmas-green font-extrabold text-lg shadow-lg hover:brightness-110 active:scale-95 transition">
+            参加スタート！
+          </button>
+        </div>
+
+        <!-- 参加後のメイン画面 -->
+        <div id="player-active-box" class="hidden w-full flex flex-col gap-4">
+          <!-- プレイヤーステータス -->
+          <div class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-xl">🎄</span>
+              <span id="player-display-name" class="font-bold text-xmas-goldLight truncate"></span>
+            </div>
+            <div class="hidden items-center gap-3 shrink-0">
+              <div class="text-right">
+                <div class="text-[10px] text-xmas-ivory/60">スコア</div>
+                <div id="player-score" class="font-extrabold text-lg text-xmas-gold leading-none">0 pt</div>
+              </div>
+              <div class="text-right border-l border-white/15 pl-3">
+                <div class="text-[10px] text-xmas-ivory/60">現在順位</div>
+                <div id="player-rank" class="font-extrabold text-lg text-white leading-none">- 位</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- フェーズ別表示 -->
+          <div id="player-phase-container" class="glass-card rounded-3xl p-5 sm:p-6 min-h-[320px] flex flex-col justify-center">
+            <!-- JSで動的描画 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 幹事・スクリーン用画面 -->
+      <section id="view-host" class="hidden flex-1 flex flex-col gap-4">
+        <!-- 幹事サブナビ＆コントロールバー -->
+        <div class="glass-card rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="app.setHostTab('live')" id="tab-live" class="px-4 py-2 rounded-xl font-bold text-sm bg-xmas-gold text-xmas-green transition">
+              📺 進行・投影
+            </button>
+            <button onclick="app.setHostTab('qr')" id="tab-qr" class="px-4 py-2 rounded-xl font-bold text-sm bg-white/10 text-white hover:bg-white/20 transition">
+              📱 参加者QRコード
+            </button>
+            <button onclick="app.setHostTab('draft')" id="tab-draft" class="px-4 py-2 rounded-xl font-bold text-sm bg-white/10 text-white hover:bg-white/20 transition">
+              🎁 ランキング・景品ドラフト
+            </button>
+            <button onclick="app.setHostTab('edit')" id="tab-edit" class="px-4 py-2 rounded-xl font-bold text-sm bg-white/10 text-white hover:bg-white/20 transition">
+              ✏️ 問題編集 (20問)
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-xs px-3 py-1.5 rounded-xl bg-black/30 border border-xmas-gold/30 font-bold">
+              参加者: <span id="host-player-count" class="text-xmas-gold text-sm">0</span> 人
+            </span>
+            <button onclick="app.exportCsv()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-700/90 hover:bg-sky-600 text-white border border-sky-400/30 transition">
+              📥 CSV出力
+            </button>
+            <button onclick="app.addDummyPlayers()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-700/80 hover:bg-emerald-600 text-white border border-emerald-400/30 transition">
+              + ダミー5人追加
+            </button>
+            <button onclick="app.confirmResetGame()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-900/80 hover:bg-red-800 text-white border border-red-400/30 transition">
+              リセット
+            </button>
+          </div>
+        </div>
+
+        <!-- タブ1: ライブ進行・スクリーン -->
+        <div id="host-tab-live" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- 左側: 進行パネル & スクリーン表示 -->
+          <div class="lg:col-span-12 flex flex-col gap-4">
+            <!-- フェーズ操作バー -->
+            <div class="glass-card rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button onclick="app.prevQuestion()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm">◀ 前</button>
+                <select id="host-question-select" onchange="app.selectQuestion(Number(this.value))" class="px-3 py-2 rounded-xl bg-black/40 border border-xmas-gold/40 text-xmas-goldLight font-bold text-sm max-w-[200px] sm:max-w-[260px]"></select>
+                <button onclick="app.nextQuestion()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-sm">次 ▶</button>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button onclick="app.setPhase('waiting')" id="btn-phase-waiting" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-white/20 transition">待機中</button>
+                <button onclick="app.setPhase('answering')" id="btn-phase-answering" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-white/20 transition">▶ 回答受付中</button>
+                <button onclick="app.setPhase('reveal')" id="btn-phase-reveal" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-white/20 transition">✨ 正解発表</button>
+                <button onclick="app.setPhase('ranking')" id="btn-phase-ranking" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-white/20 transition">🏆 ランキング</button>
+              </div>
+            </div>
+
+            <!-- メイン投影エリア -->
+            <div id="host-screen-area" class="glass-card rounded-3xl p-6 sm:p-8 min-h-[420px] flex flex-col justify-between relative overflow-hidden">
+              <!-- JSで動的描画 -->
+            </div>
+          </div>
+
+          <!-- 右側: リアルタイム集計・リーダーボード -->
+          <div class="lg:col-span-12 flex flex-col gap-4">
+            <!-- 回答状況カード -->
+            <div class="glass-card rounded-2xl p-4">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="font-bold text-xmas-goldLight text-sm flex items-center gap-1.5">
+                  📊 現在の回答状況
+                </h3>
+                <span id="host-answer-counter" class="font-extrabold text-lg text-white">0 / 0</span>
+              </div>
+              <div class="w-full h-3 bg-black/40 rounded-full overflow-hidden mb-2">
+                <div id="host-answer-progress" class="h-full bg-gradient-to-r from-xmas-gold to-amber-400 bar-transition" style="width: 0%"></div>
+              </div>
+              <p id="host-timer-display" class="text-xs text-xmas-ivory/70 text-right">受付開始からの経過: -- 秒</p>
+            </div>
+
+            <!-- 簡易TOP10ランキング -->
+            <div class="hidden glass-card rounded-2xl p-4 flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="font-bold text-xmas-goldLight text-sm flex items-center gap-1.5">
+                  🏆 リーダーボード (1〜8等は景品🎁)
+                </h3>
+                <span class="text-[10px] text-xmas-ivory/60">同点は回答速度順</span>
+              </div>
+              <div id="host-leaderboard-list" class="flex flex-col gap-2 overflow-y-auto max-h-[380px] pr-1">
+                <!-- JSで動的描画 -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- タブ2: 問題編集 -->
+        <div id="host-tab-edit" class="hidden glass-card rounded-3xl p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-xmas-gold/25">
+            <div>
+              <h2 class="text-xl font-bold gold-gradient-text">問題データ編集（全20問）</h2>
+              <p class="text-xs text-xmas-ivory/70">画像URLや正解・配点・社員さんの吹き出しセリフをリアルタイムに保存・再集計できます。</p>
+            </div>
+            <button onclick="app.saveAllQuestions()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-xmas-gold to-amber-500 text-xmas-green font-extrabold text-sm shadow hover:brightness-110 transition">
+              💾 変更をすべて保存・同期
+            </button>
+          </div>
+          <div id="editor-questions-list" class="flex flex-col gap-4 max-h-[65vh] overflow-y-auto pr-2">
+            <!-- JSで動的描画 -->
+          </div>
+        </div>
+
+        <!-- タブ4: ランキング・景品ドラフト -->
+        <div id="host-tab-draft" class="hidden glass-card rounded-3xl p-4 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-xmas-gold/25">
+            <div>
+              <h2 class="text-2xl font-black gold-gradient-text">🎁 ランキング・景品ドラフト（1等〜8等）</h2>
+              <p class="text-xs text-xmas-ivory/75">スコア降順 → 同点は合計回答スピード昇順で厳密に順位付けしています。1位から順に景品を選んだら「獲得済み」をチェックできます。</p>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-black/30 border border-xmas-gold/40 text-xs font-bold text-xmas-goldLight">
+              獲得済み: <span id="draft-claimed-count">0</span> / 8
+            </span>
+          </div>
+          <div id="draft-ranking-list" class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[65vh] overflow-y-auto pr-1">
+            <!-- JSで動的描画 -->
+          </div>
+        </div>
+
+        <!-- タブ3: QRコード表示 -->
+        <div id="host-tab-qr" class="hidden glass-card rounded-3xl p-8 flex flex-col items-center justify-center text-center min-h-[450px]">
+          <h2 class="text-2xl sm:text-3xl font-black gold-gradient-text mb-2">📱 スマホで読み取って参加！</h2>
+          <p class="text-xmas-ivory/80 text-sm mb-2">ニックネームを入力すると自動で待機画面に入れます</p>
+          <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-xmas-red/70 border border-xmas-gold/40 text-sm font-bold text-xmas-goldLight mb-5">
+            現在の参加人数：<span id="qr-player-count" class="text-xl text-white">0</span> 人
+          </div>
+          <div class="bg-white p-5 rounded-3xl shadow-2xl border-4 border-xmas-gold mb-4">
+            <div id="qrcode-canvas"></div>
+          </div>
+          <!-- Wi-Fiオフ案内 -->
+          <div class="max-w-lg w-full mb-5 px-4 py-3 rounded-2xl bg-red-950/90 border-2 border-amber-400 text-amber-100 shadow-lg">
+            <p class="font-extrabold text-sm sm:text-base mb-0.5">⚠️ スマホのWi-Fiは【オフ（4G / 5G）】で参加してください！</p>
+            <p class="text-xs text-amber-200/90">※会場Wi-Fiに繋いだままだと、問題の表示や回答が遅れることがあります。</p>
+          </div>
+          <div class="flex items-center gap-2 max-w-lg w-full">
+            <input id="share-url-input" type="text" readonly class="flex-1 px-4 py-2.5 rounded-xl bg-black/40 border border-xmas-gold/40 text-sm text-xmas-goldLight font-mono" />
+            <button onclick="app.copyShareUrl()" class="px-4 py-2.5 rounded-xl bg-xmas-gold text-xmas-green font-bold text-sm hover:brightness-110 transition shrink-0">
+              URLコピー
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Firebase SDK + メインスクリプト -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      initializeFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =============================
+    // 初期クイズデータ（全20問・3ゾーン制）
+    // =============================
+    const DEFAULT_QUESTIONS = [
+      // 第1ゾーン：知るカフェ基礎＆企業知識（各10点）
+      {
+        id: 1, zone: "第1ゾーン：知るカフェ基礎＆企業知識", type: "choice", points: 10,
+        question: "このロゴの一部分は、どこの企業のMU?",
+        imageUrl: "",
+        options: ["三井住友信託銀行株式会社", "みずほフィナンシャルグループ", "三菱UFJ信託銀行", "りそな銀行"],
+        correctAnswer: "三井住友信託銀行株式会社"
+      },
+      {
+        id: 2, zone: "第1ゾーン：知るカフェ基礎＆企業知識", type: "choice", points: 10,
+        question: "『その一歩は、深く見ることから。「気づく」が「創る」に変わる場所』と書かれているSHIRURUは、どの企業?",
+        imageUrl: "",
+        options: ["Be with株式会社", "株式会社サイバーエージェント", "株式会社リクルート", "富士通株式会社"],
+        correctAnswer: "Be with株式会社"
+      },
+      {
+        id: 3, zone: "第1ゾーン：知るカフェ基礎＆企業知識", type: "choice", points: 10,
+        question: "SHIRURUに掲載されていない企業を1つ選んでください。",
+        imageUrl: "",
+        options: ["A：株式会社豊通シスコム", "B：株式会社U・T・エンジニアリング", "C：倉敷化工株式会社", "D：四国化成ホールディングス株式会社"],
+        correctAnswer: "D：四国化成ホールディングス株式会社"
+      },
+      {
+        id: 4, zone: "第1ゾーン：知るカフェ基礎＆企業知識", type: "choice", points: 10,
+        question: "この画像は、どの企業のサイネージ?",
+        imageUrl: "",
+        options: ["レバレジーズ", "パーソルキャリア", "マイナビ", "ビズリーチ"],
+        correctAnswer: "レバレジーズ"
+      },
+      {
+        id: 5, zone: "第1ゾーン：知るカフェ基礎＆企業知識", type: "choice", points: 10,
+        question: "これは何店のInstagramアカウントでしょう？",
+        imageUrl: "",
+        options: ["広島大学前店", "岡山大学前店", "九州大学前店", "京都大学前店"],
+        correctAnswer: "広島大学前店"
+      },
+      {
+        id: 6, zone: "第1ゾーン：知るカフェ基礎＆企業知識", type: "choice", points: 10,
+        question: "？には何があるでしょう？",
+        imageUrl: "",
+        options: ["BiZCAFE", "SHIRU MEETUP", "SHIRURU", "イベント情報"],
+        correctAnswer: "BiZCAFE"
+      },
+      {
+        id: 7, zone: "第1ゾーン：知るカフェ基礎＆企業知識", type: "choice", points: 10,
+        question: "？に書いてある内容は？",
+        imageUrl: "",
+        options: ["ドリンクが無料の理由", "Wi-Fiのパスワード", "営業時間のご案内", "会員登録の方法"],
+        correctAnswer: "ドリンクが無料の理由"
+      },
+      // 第2ゾーン：統括・内定者＆全体データ（配点傾斜・ニアピンあり）
+      {
+        id: 8, zone: "第2ゾーン：統括・内定者＆全体データ", type: "choice", points: 15,
+        question: "統括/内定者のうち、このadmin画面は誰のもの？（平均Meetup参加数は18.5回）",
+        imageUrl: "",
+        options: ["A：清瀬依美璃", "B：藪内美海", "C：浅田結羽", "D：崎浜盛哉"],
+        correctAnswer: "A：清瀬依美璃"
+      },
+      {
+        id: 9, zone: "第2ゾーン：統括・内定者＆全体データ", type: "choice", points: 15,
+        question: "備考欄にこれが書かれている事業統括/内定者は誰でしょう？",
+        imageUrl: "",
+        options: ["崎浜盛哉", "清瀬依美璃", "藪内美海", "浅田結羽"],
+        correctAnswer: "崎浜盛哉"
+      },
+      {
+        id: 10, zone: "第2ゾーン：統括・内定者＆全体データ", type: "near", points: 30, unit: "%",
+        question: "【ニアピン】恋人いる・いないの割合は何%？（いる人の割合）",
+        imageUrl: "",
+        correctNumber: 50,
+        nearRules: { exact: 30, closeDiff: 5, closePts: 20, farDiff: 10, farPts: 10 }
+      },
+      {
+        id: 11, zone: "第2ゾーン：統括・内定者＆全体データ", type: "near", points: 30, unit: "%",
+        question: "【ニアピン】知るラブしたことある人の割合は何%？",
+        imageUrl: "",
+        correctNumber: 30,
+        nearRules: { exact: 30, closeDiff: 5, closePts: 20, farDiff: 10, farPts: 10 }
+      },
+      {
+        id: 12, zone: "第2ゾーン：統括・内定者＆全体データ", type: "near", points: 30, unit: "人",
+        question: "【ニアピン】Meetupに参加したことない人は何人？",
+        imageUrl: "",
+        correctNumber: 5,
+        nearRules: { exact: 30, closeDiff: 2, closePts: 20, farDiff: 5, farPts: 10 }
+      },
+      // 第3ゾーン：社長・社員さん深掘りクイズ（各20点、最終30点）
+      {
+        id: 13, zone: "第3ゾーン：社長・社員さん深掘りクイズ", type: "choice", points: 20,
+        question: "社長クイズ：卒業時のGPA / 最近買った一番高い物 / 幼少期写真",
+        imageUrl: "",
+        options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+        correctAnswer: "選択肢A",
+        staffName: "社長",
+        staffPhotoUrl: "",
+        staffComment: "正解できた人はさすが！クリスマスパーティー楽しんでね🎄"
+      },
+      {
+        id: 14, zone: "第3ゾーン：社長・社員さん深掘りクイズ", type: "choice", points: 20,
+        question: "松谷さんクイズ：知るカフェスタッフでいちばんイケメンだと思う人だれだ",
+        imageUrl: "",
+        options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+        correctAnswer: "選択肢A",
+        staffName: "松谷さん",
+        staffPhotoUrl: "",
+        staffComment: "正直に選びました！理由あとで聞かせてください〜！"
+      },
+      {
+        id: 15, zone: "第3ゾーン：社長・社員さん深掘りクイズ", type: "choice", points: 20,
+        question: "ひよりさんクイズ：貯金額 or 部屋どれだ",
+        imageUrl: "",
+        options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+        correctAnswer: "選択肢A",
+        staffName: "ひよりさん",
+        staffPhotoUrl: "",
+        staffComment: "みんな予想当たったかな？意外と堅実（？）です✨"
+      },
+      {
+        id: 16, zone: "第3ゾーン：社長・社員さん深掘りクイズ", type: "choice", points: 20,
+        question: "綱井さんクイズ：元カノの数",
+        imageUrl: "",
+        options: ["1人", "2人", "3人", "4人以上"],
+        correctAnswer: "2人",
+        staffName: "綱井さん",
+        staffPhotoUrl: "",
+        staffComment: "ここで発表されるの恥ずかしすぎる…笑"
+      },
+      {
+        id: 17, zone: "第3ゾーン：社長・社員さん深掘りクイズ", type: "choice", points: 20,
+        question: "前坂さんクイズ",
+        imageUrl: "",
+        options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+        correctAnswer: "選択肢A",
+        staffName: "前坂さん",
+        staffPhotoUrl: "",
+        staffComment: "みんなありがとう！引き続き盛り上がろう🎁"
+      },
+      {
+        id: 18, zone: "第3ゾーン：社長・社員さん深掘りクイズ", type: "choice", points: 20,
+        question: "木村さんクイズ：出勤曜日 or 過去一イラっとなった緊急発注",
+        imageUrl: "",
+        options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+        correctAnswer: "選択肢A",
+        staffName: "木村さん",
+        staffPhotoUrl: "",
+        staffComment: "今は笑い話です！いつもお疲れさま〜！"
+      },
+      {
+        id: 19, zone: "第3ゾーン：社長・社員さん深掘りクイズ", type: "choice", points: 20,
+        question: "齊藤さんクイズ：最近買った服",
+        imageUrl: "",
+        options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+        correctAnswer: "選択肢A",
+        staffName: "齊藤さん",
+        staffPhotoUrl: "",
+        staffComment: "お気に入りの一着です！冬のおしゃれ楽しみましょう！"
+      },
+      {
+        id: 20, zone: "第3ゾーン：社長・社員さん深掘りクイズ（最終ボーナス！）", type: "choice", points: 30,
+        question: "【最終問題30pt】男性社員クイズ：幼少期の写真",
+        imageUrl: "",
+        options: ["選択肢A", "選択肢B", "選択肢C", "選択肢D"],
+        correctAnswer: "選択肢A",
+        staffName: "男性社員",
+        staffPhotoUrl: "",
+        staffComment: "最終問題までありがとう！景品ゲットできた人おめでとう🎅"
+      }
+    ];
+
+    // =============================
+    // Firebase 初期化 & 状態管理
+    // =============================
+    const HARDCODED_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAtjWF6s9F8PiDdu8Q3W04Z-rITVRqzR0U",
+      authDomain: "shirucafe-c0db7.firebaseapp.com",
+      projectId: "shirucafe-c0db7",
+      storageBucket: "shirucafe-c0db7.firebasestorage.app",
+      messagingSenderId: "808907422706",
+      appId: "1:808907422706:web:22ed2bf7f5c018cbfb096b",
+      measurementId: "G-JL6RK4TXS7"
+    };
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'shirucafe-xmas-quiz';
+    const hasFirebase = true;
+
+    let db = null;
+    let auth = null;
+    let user = null;
+    let useLocalFallback = false;
+
+    const state = {
+      view: 'landing',
+      hostTab: 'live',
+      gameState: {
+        phase: 'waiting', // waiting | answering | reveal | ranking
+        currentIndex: 0,
+        questionStartTime: null,
+        updatedAt: Date.now()
+      },
+      questions: JSON.parse(JSON.stringify(DEFAULT_QUESTIONS)),
+      players: {}, // { playerId: { id, name, score, totalTimeMs, joinedAt } }
+      answers: {}, // { `${qId}_${playerId}`: { playerId, qId, value, timeMs, pointsAwarded, isCorrect } }
+      myPlayerId: localStorage.getItem('xmas_quiz_pid') || null,
+      myPlayerName: localStorage.getItem('xmas_quiz_pname') || ''
+    };
+
+    let timerInterval = null;
+    let qrGenerated = false;
+
+    // 公開データ用パスヘルパー (RULE 1遵守)
+    const docGameRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'xmas_meta', 'game_state');
+    const docQuestionsRef = () => doc(db, 'artifacts', appId, 'public', 'data', 'xmas_meta', 'questions');
+    const colPlayersRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'xmas_players');
+    const colAnswersRef = () => collection(db, 'artifacts', appId, 'public', 'data', 'xmas_answers');
+
+    // =============================
+    // 初期化フロー
+    // =============================
+    async function init() {
+      createSnowflakes();
+      updateSyncBadge('connecting');
+
+      if (hasFirebase) {
+        try {
+          const firebaseConfig = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : HARDCODED_FIREBASE_CONFIG;
+          const fbApp = initializeApp(firebaseConfig);
+          // Wi-Fi環境での30秒タイムアウト待ちを回避する設定
+          db = initializeFirestore(fbApp, {
+            experimentalForceLongPolling: true
+          });
+          auth = getAuth(fbApp);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            user = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            user = cred.user;
+          }
+
+          await setupInitialDocs();
+          subscribeFirestore();
+          updateSyncBadge('online');
+        } catch (err) {
+          console.error("Firebase init error:", err);
+          useLocalFallback = true;
+          updateSyncBadge('local');
+          showToast('ローカルプレビューモードで起動しました', 'info');
+        }
+      } else {
+        useLocalFallback = true;
+        updateSyncBadge('local');
+      }
+
+      if (state.myPlayerId && state.myPlayerName) {
+        document.getElementById('player-join-box').classList.add('hidden');
+        document.getElementById('player-active-box').classList.remove('hidden');
+        document.getElementById('player-display-name').textContent = state.myPlayerName;
+      }
+
+      // ?mode=player パラメータがある場合は自動で参加者画面を開く
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('mode') === 'player') {
+        state.view = 'player';
+        ['landing', 'player', 'host'].forEach((id) => {
+          document.getElementById(`view-${id}`).classList.toggle('hidden', id !== 'player');
+        });
+      }
+
+      renderAll();
+      lucide.createIcons();
+    }
+
+    async function setupInitialDocs() {
+      if (!user) return;
+      const qSnap = await getDoc(docQuestionsRef());
+      if (!qSnap.exists()) {
+        await setDoc(docQuestionsRef(), { items: DEFAULT_QUESTIONS });
+      } else {
+        const data = qSnap.data();
+        if (data && Array.isArray(data.items) && data.items.length > 0) {
+          state.questions = data.items;
+        }
+      }
+
+      const gSnap = await getDoc(docGameRef());
+      if (!gSnap.exists()) {
+        await setDoc(docGameRef(), state.gameState);
+      } else {
+        state.gameState = { ...state.gameState, ...gSnap.data() };
+      }
+    }
+
+    function subscribeFirestore() {
+      if (!user) return;
+
+      // ゲーム状態同期
+      onSnapshot(docGameRef(), (snap) => {
+        if (snap.exists()) {
+          state.gameState = { ...state.gameState, ...snap.data() };
+          renderAll();
+        }
+      }, (err) => console.error("game_state onSnapshot error:", err));
+
+      // 問題データ同期
+      onSnapshot(docQuestionsRef(), (snap) => {
+        if (snap.exists() && Array.isArray(snap.data().items)) {
+          state.questions = snap.data().items;
+          renderAll();
+          if (state.hostTab === 'edit') renderEditor();
+        }
+      }, (err) => console.error("questions onSnapshot error:", err));
+
+      // 参加者一覧同期
+      onSnapshot(colPlayersRef(), (snap) => {
+        const nextPlayers = {};
+        snap.forEach((d) => {
+          nextPlayers[d.id] = { id: d.id, ...d.data() };
+        });
+        state.players = nextPlayers;
+        renderAll();
+      }, (err) => console.error("players onSnapshot error:", err));
+
+      // 回答一覧同期
+      onSnapshot(colAnswersRef(), (snap) => {
+        const nextAnswers = {};
+        snap.forEach((d) => {
+          nextAnswers[d.id] = d.data();
+        });
+        state.answers = nextAnswers;
+        renderAll();
+      }, (err) => console.error("answers onSnapshot error:", err));
+    }
+
+    // =============================
+    // スコア計算・ランキングロジック
+    // =============================
+    function computeScoreForAnswer(q, value) {
+      if (q.type === 'near') {
+        const num = Number(value);
+        if (isNaN(num)) return { points: 0, isCorrect: false, diff: null };
+        const diff = Math.abs(num - Number(q.correctNumber));
+
+        // ★ 正解が「3」の問題（またはQ13など）だけ幅を狭くする
+        if (Number(q.correctNumber) === 3) {
+          if (diff === 0) return { points: 30, isCorrect: true, diff }; // ピッタリ(3) → 30点
+          if (diff === 1) return { points: 15, isCorrect: true, diff }; // ±1(2, 4) → 15点
+          if (diff === 2) return { points: 5,  isCorrect: true, diff }; // ±2(1, 5) → 5点
+          return { points: 0, isCorrect: false, diff };                 // ±3以上 → 0点
+        }
+
+        // それ以外の通常のニアピン問題
+        const r = q.nearRules || { exact: 30, closeDiff: 5, closePts: 20, farDiff: 10, farPts: 10 };
+        if (diff === 0) return { points: r.exact, isCorrect: true, diff };
+        if (diff <= r.closeDiff) return { points: r.closePts, isCorrect: true, diff };
+        if (diff <= r.farDiff) return { points: r.farPts, isCorrect: true, diff };
+        return { points: 0, isCorrect: false, diff };
+      } else {
+        const correct = String(value).trim() === String(q.correctAnswer).trim();
+        return { points: correct ? Number(q.points) : 0, isCorrect: correct, diff: null };
+      }
+    }
+
+    function getLeaderboard() {
+      const list = Object.values(state.players).map((p) => {
+        let totalScore = 0;
+        let totalTimeMs = 0;
+        let correctCount = 0;
+
+        Object.values(state.answers).forEach((ans) => {
+          if (ans.playerId !== p.id) return;
+          const q = state.questions.find((item) => item.id === ans.qId);
+          if (!q) return;
+          const res = computeScoreForAnswer(q, ans.value);
+          totalScore += res.points;
+          if (res.isCorrect) {
+            correctCount += 1;
+            totalTimeMs += (ans.timeMs || 0);
+          }
+        });
+
+        return {
+          ...p,
+          score: totalScore,
+          totalTimeMs,
+          correctCount
+        };
+      });
+
+      // スコア降順、同点は累計回答スピード昇順
+      list.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.totalTimeMs - b.totalTimeMs;
+      });
+
+      return list;
+    }
+
+    // =============================
+    // UI 描画
+    // =============================
+    function renderAll() {
+      renderQuestionSelect();
+      renderPhaseButtons();
+      renderHostSide();
+      renderHostScreen();
+      renderPlayerScreen();
+      if (state.hostTab === 'draft') renderDraftBoard();
+      manageTimer();
+    }
+
+    function renderQuestionSelect() {
+      const sel = document.getElementById('host-question-select');
+      if (!sel) return;
+      const cur = state.gameState.currentIndex || 0;
+      sel.innerHTML = state.questions.map((q, idx) =>
+        `<option value="${idx}" ${idx === cur ? 'selected' : ''}>Q${q.id}. ${q.question.slice(0, 18)}...</option>`
+      ).join('');
+    }
+
+    function renderPhaseButtons() {
+      const phase = state.gameState.phase;
+      const phases = ['waiting', 'answering', 'reveal', 'ranking'];
+      phases.forEach((p) => {
+        const btn = document.getElementById(`btn-phase-${p}`);
+        if (!btn) return;
+        if (p === phase) {
+          btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-xmas-gold text-xmas-green border border-xmas-gold shadow transition';
+        } else {
+          btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition';
+        }
+      });
+    }
+
+    function renderHostSide() {
+      const players = Object.values(state.players);
+      const q = state.questions[state.gameState.currentIndex];
+      document.getElementById('host-player-count').textContent = players.length;
+      const qrCountEl = document.getElementById('qr-player-count');
+      if (qrCountEl) qrCountEl.textContent = players.length;
+      const answeredCount = q
+        ? Object.values(state.answers).filter((a) => a.qId === q.id).length
+        : 0;
+      document.getElementById('host-answer-counter').textContent = `${answeredCount} / ${players.length}`;
+      const pct = players.length > 0 ? Math.min(100, Math.round((answeredCount / players.length) * 100)) : 0;
+      document.getElementById('host-answer-progress').style.width = `${pct}%`;
+
+      // リーダーボード描画
+      const lb = getLeaderboard();
+      const lbEl = document.getElementById('host-leaderboard-list');
+      if (lb.length === 0) {
+        lbEl.innerHTML = `<div class="text-center text-xs text-xmas-ivory/50 py-8">まだ参加者がいません。<br />「+ ダミー5人追加」で試せます！</div>`;
+        return;
+      }
+
+      lbEl.innerHTML = lb.slice(0, 15).map((p, idx) => {
+        const rank = idx + 1;
+        const isPrize = rank <= 8;
+        const badgeColor = rank === 1 ? 'bg-amber-400 text-black' :
+                           rank === 2 ? 'bg-slate-200 text-black' :
+                           rank === 3 ? 'bg-amber-700 text-white' :
+                           isPrize ? 'bg-xmas-redBright text-white' : 'bg-white/15 text-white';
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl ${isPrize ? 'bg-white/10 border border-xmas-gold/35' : 'bg-black/20'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-6 h-6 rounded-lg ${badgeColor} text-xs font-black flex items-center justify-center shrink-0">${rank}</span>
+              <span class="font-bold text-sm truncate">${escapeHtml(p.name)}</span>
+              ${isPrize ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-xmas-gold/25 text-xmas-goldLight shrink-0">${rank}等🎁</span>` : ''}
+            </div>
+            <div class="text-right shrink-0 ml-2">
+              <div class="font-extrabold text-sm text-xmas-gold">${p.score}pt</div>
+              <div class="text-[10px] text-xmas-ivory/55">${(p.totalTimeMs / 1000).toFixed(1)}秒</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderHostScreen() {
+      const container = document.getElementById('host-screen-area');
+      if (!container) return;
+
+      const phase = state.gameState.phase;
+      const q = state.questions[state.gameState.currentIndex] || state.questions[0];
+
+      // 待機中
+      if (phase === 'waiting') {
+        container.innerHTML = `
+          <div class="flex-1 flex flex-col items-center justify-center text-center py-8">
+            <div class="text-6xl mb-4 animate-bounce">🎄</div>
+            <span class="px-4 py-1 rounded-full bg-xmas-red/70 border border-xmas-gold/40 text-xmas-goldLight text-xs font-bold mb-3">${escapeHtml(q.zone)}</span>
+            <h2 class="text-3xl sm:text-4xl font-black gold-gradient-text mb-3">まもなく Q${q.id} スタート！</h2>
+            <p class="text-xmas-ivory/80 text-base sm:text-lg mb-8">配点：${q.type === 'near' ? `最大 ${q.points} pt（ニアピン傾斜あり）` : `${q.points} pt`}</p>
+            <button onclick="app.setPhase('answering')" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-xmas-gold to-amber-500 text-xmas-green font-black text-xl shadow-2xl hover:brightness-110 active:scale-95 transition">
+              ▶ 回答受付スタート！
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      // ランキング全体表示
+      if (phase === 'ranking') {
+        const lb = getLeaderboard().slice(0, 10);
+        container.innerHTML = `
+          <div class="flex-1 flex flex-col">
+            <div class="text-center mb-5">
+              <div class="text-sm font-bold text-xmas-gold tracking-widest mb-1">✨ SHIRUCAFE XMAS QUIZ ✨</div>
+              <h2 class="text-3xl sm:text-4xl font-black gold-gradient-text">🏆 TOP 10 ランキング発表</h2>
+              <p class="text-xs text-xmas-ivory/75 mt-1">1等〜8等まで景品ゲット🎁</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+              ${lb.length === 0 ? `<div class="col-span-2 text-center py-12 text-xmas-ivory/60">まだ参加者がいません</div>` : lb.map((p, idx) => {
+                const rank = idx + 1;
+                const isTop3 = rank <= 3;
+                const isPrize = rank <= 8;
+                return `
+                  <div class="flex items-center justify-between px-4 py-3 rounded-2xl ${isTop3 ? 'bg-gradient-to-r from-xmas-red/90 to-amber-900/70 border-2 border-xmas-gold' : isPrize ? 'bg-white/12 border border-xmas-gold/40' : 'bg-black/25 border border-white/10'}">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="text-2xl font-black ${isTop3 ? 'text-xmas-goldLight' : 'text-white/80'} w-8 text-center">${rank}</span>
+                      <div class="min-w-0">
+                        <div class="font-extrabold text-base sm:text-lg truncate">${escapeHtml(p.name)}</div>
+                        <div class="text-[11px] text-xmas-ivory/70">${isPrize ? `🎁 ${rank}等圏内` : 'あと少し！'} ・ 累計 ${(p.totalTimeMs/1000).toFixed(1)}s</div>
+                      </div>
+                    </div>
+                    <div class="text-2xl font-black text-xmas-gold shrink-0">${p.score}<span class="text-xs ml-0.5">pt</span></div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 回答受付中 / 正解発表
+      const qAnswers = Object.values(state.answers).filter((a) => a.qId === q.id);
+      const totalAns = qAnswers.length;
+      const isReveal = phase === 'reveal';
+
+      let bodyHtml = '';
+      if (q.type === 'choice') {
+        bodyHtml = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5">
+          ${q.options.map((opt) => {
+            const count = qAnswers.filter((a) => String(a.value) === String(opt)).length;
+            const pct = totalAns > 0 ? Math.round((count / totalAns) * 100) : 0;
+            const isCorrect = isReveal && String(opt) === String(q.correctAnswer);
+            const dimClass = isReveal && !isCorrect ? 'opacity-45' : '';
+            return `
+              <div class="relative overflow-hidden rounded-2xl p-4 border-2 ${isCorrect ? 'border-xmas-gold bg-emerald-800/80 shadow-lg' : 'border-white/15 bg-black/30'} ${dimClass}">
+                <div class="absolute inset-y-0 left-0 ${isCorrect ? 'bg-xmas-gold/35' : 'bg-white/10'} bar-transition" style="width: ${isReveal ? pct : 0}%"></div>
+                <div class="relative z-10 flex items-center justify-between gap-2">
+                  <span class="font-bold text-base sm:text-lg">${isCorrect ? '✅ ' : ''}${escapeHtml(opt)}</span>
+                  ${isReveal ? `<span class="font-black text-sm text-xmas-goldLight shrink-0">${count}人 (${pct}%)</span>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>`;
+      } else {
+        // ニアピン集計表示
+        const nums = qAnswers.map((a) => Number(a.value)).filter((n) => !isNaN(n));
+        const avg = nums.length > 0 ? (nums.reduce((s, n) => s + n, 0) / nums.length).toFixed(1) : '-';
+        const exactCount = qAnswers.filter((a) => Number(a.value) === Number(q.correctNumber)).length;
+        const r = q.nearRules || { exact: 30, closeDiff: 5, closePts: 20, farDiff: 10, farPts: 10 };
+        bodyHtml = `
+          <div class="mt-6 flex flex-col gap-3">
+            ${isReveal ? `
+              <div class="rounded-3xl bg-gradient-to-r from-xmas-red/90 to-amber-900/70 border-2 border-xmas-gold p-6 text-center">
+                <div class="text-sm text-xmas-goldLight font-bold mb-1">🎉 正解はこちら！</div>
+                <div class="text-5xl sm:text-6xl font-black text-white">${q.correctNumber}<span class="text-2xl ml-1">${escapeHtml(q.unit || '')}</span></div>
+                <div class="mt-3 text-xs sm:text-sm text-xmas-ivory/90 flex flex-wrap justify-center gap-4">
+                  <span>ピタリ賞(${r.exact}pt): <strong>${exactCount}人</strong></span>
+                  <span>みんなの平均: <strong>${avg}${escapeHtml(q.unit || '')}</strong></span>
+                </div>
+              </div>
+            ` : `
+              <div class="rounded-2xl bg-black/30 border border-xmas-gold/30 p-6 text-center">
+                <div class="text-lg font-bold text-xmas-goldLight mb-2">📱 スマホから数値（${escapeHtml(q.unit || '')}）を入力してください</div>
+                <div class="text-xs text-xmas-ivory/75">
+                  ピタリ：${r.exact}pt ／ ±${r.closeDiff}${escapeHtml(q.unit || '')}以内：${r.closePts}pt ／ ±${r.farDiff}${escapeHtml(q.unit || '')}以内：${r.farPts}pt
+                </div>
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      container.innerHTML = `
+        <div class="flex-1 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="px-3 py-1 rounded-full bg-xmas-red/75 border border-xmas-gold/40 text-xmas-goldLight text-xs font-bold">${escapeHtml(q.zone)}</span>
+            <span class="px-3 py-1 rounded-full bg-xmas-gold text-xmas-green text-xs font-black">Q${q.id} ・ ${q.type === 'near' ? '最大' : ''}${q.points} pt</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-black leading-snug mb-3">${escapeHtml(q.question)}</h2>
+          ${q.imageUrl ? `<div class="mb-4 flex justify-center"><img src="${escapeHtml(formatImageUrl(q.imageUrl))}" onerror="this.style.display='none'" class="max-h-80 rounded-2xl border-2 border-xmas-gold/40 shadow-lg object-contain bg-black/20" /></div>` : ''}
+       ${bodyHtml}
+      
+          ${isReveal && q.explainImageUrl ? `
+            <div class="mt-4 p-3 rounded-2xl bg-black/30 border border-xmas-gold/40 text-center">
+              <div class="text-xs font-bold text-xmas-goldLight mb-2">📖 解説</div>
+              <img src="${escapeHtml(formatImageUrl(q.explainImageUrl))}" onerror="this.style.display='none'" class="max-h-64 mx-auto rounded-xl object-contain" />
+            </div>
+          ` : ''}
+          ${isReveal && (q.id >= 13 || q.id === 8 || q.id === 9) && (q.staffComment || q.staffName) ? `
+            <div class="mt-6 flex items-start gap-4 bubble-pop">
+              <div class="shrink-0 flex flex-col items-center">
+                ${q.staffPhotoUrl
+                  ? `<img src="${escapeHtml(formatImageUrl(q.staffPhotoUrl))}" onerror="this.style.display='none'" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full object-cover border-4 border-xmas-gold shadow-xl bg-xmas-greenLight" />`
+                  : `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-xmas-gold to-amber-600 text-xmas-green flex items-center justify-center font-black text-2xl border-4 border-white shadow-xl">${escapeHtml((q.staffName || '社').slice(0, 1))}</div>`
+                }
+                <span class="mt-1.5 text-xs font-extrabold text-xmas-goldLight bg-black/40 px-2.5 py-0.5 rounded-full">${escapeHtml(q.staffName || '社員さん')}</span>
+              </div>
+              <div class="relative speech-tail glass-ivory rounded-3xl p-4 sm:p-5 flex-1 shadow-2xl">
+                <div class="text-[11px] font-bold text-xmas-red mb-1">💬 社員さんコメント</div>
+                <p class="text-base sm:text-xl font-extrabold text-gray-900 leading-snug">${escapeHtml(q.staffComment || '')}</p>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+        <div class="mt-6 pt-4 border-t border-white/15 flex items-center justify-between">
+          <span class="text-xs text-xmas-ivory/60">回答数: ${totalAns} / ${Object.keys(state.players).length}人</span>
+          ${isReveal
+            ? `<button onclick="app.nextQuestion()" class="px-6 py-2.5 rounded-xl bg-xmas-gold text-xmas-green font-black text-sm hover:brightness-110 transition">次の問題へ ▶</button>`
+            : `<button onclick="app.setPhase('reveal')" class="px-6 py-2.5 rounded-xl bg-xmas-redBright text-white font-black text-sm border border-xmas-gold/40 hover:brightness-110 transition">✨ 締め切って正解発表</button>`
+          }
+        </div>
+      `;
+    }
+
+    function renderPlayerScreen() {
+      const container = document.getElementById('player-phase-container');
+      if (!container || !state.myPlayerId) return;
+
+      const lb = getLeaderboard();
+      const myIdx = lb.findIndex((p) => p.id === state.myPlayerId);
+      const myData = myIdx >= 0 ? lb[myIdx] : { score: 0 };
+      document.getElementById('player-score').textContent = `${myData.score} pt`;
+      document.getElementById('player-rank').textContent = myIdx >= 0 ? `${myIdx + 1} 位` : '- 位';
+
+      const phase = state.gameState.phase;
+      const q = state.questions[state.gameState.currentIndex] || state.questions[0];
+      const ansKey = `${q.id}_${state.myPlayerId}`;
+      const myAns = state.answers[ansKey];
+
+      if (phase === 'waiting') {
+        container.innerHTML = `
+          <div class="text-center py-6">
+            <div class="text-5xl mb-3 animate-pulse">🎅</div>
+            <h3 class="text-xl font-black text-xmas-goldLight mb-2">次の問題を待機中...</h3>
+            <p class="text-xs text-xmas-ivory/75">スクリーンに注目してください！</p>
+            <div class="mt-5 px-4 py-2 rounded-xl bg-black/30 inline-block text-xs font-bold text-xmas-gold">
+              次は Q${q.id}（${q.type === 'near' ? 'ニアピン' : '4択'} / 最大${q.points}pt）
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (phase === 'ranking') {
+        container.innerHTML = `
+          <div class="text-center py-8">
+            <div class="text-5xl mb-3">🏆</div>
+            <h3 class="text-2xl font-black gold-gradient-text mb-2">ランキング発表中！</h3>
+            <p class="text-sm text-xmas-ivory/80">結果はスクリーンに注目してください🎄</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (phase === 'reveal') {
+        const res = myAns ? computeScoreForAnswer(q, myAns.value) : null;
+        container.innerHTML = `
+          <div class="text-center py-4">
+            ${!myAns ? `
+              <div class="text-5xl mb-2">⏰</div>
+              <h3 class="text-2xl font-black text-xmas-ivory mb-2">時間切れ</h3>
+            ` : res.isCorrect ? `
+              <div class="text-5xl mb-2">🎉</div>
+              <h3 class="text-2xl font-black text-emerald-300 mb-1">正解！</h3>
+              <div class="text-3xl font-black text-xmas-gold mb-2">+${res.points} pt</div>
+              ${q.type === 'near' ? `<p class="text-xs text-xmas-ivory/80 mb-2">誤差: ${res.diff}${escapeHtml(q.unit || '')}</p>` : ''}
+            ` : `
+              <div class="text-5xl mb-2">😢</div>
+              <h3 class="text-2xl font-black text-rose-300 mb-1">不正解...</h3>
+              <div class="text-lg font-bold text-white/70 mb-2">+0 pt</div>
+            `}
+            <div class="mt-4 p-3 rounded-2xl bg-black/35 border border-xmas-gold/30">
+              <div class="text-[11px] text-xmas-ivory/65 mb-0.5">正解</div>
+              <div class="font-extrabold text-xmas-goldLight text-base">
+                ${q.type === 'near' ? `${q.correctNumber}${escapeHtml(q.unit || '')}` : escapeHtml(q.correctAnswer)}
+              </div>
+            </div>
+            ${(q.id >= 13 || q.id === 8 || q.id === 9) && (q.staffComment || q.staffName) ? `
+              <div class="mt-4 flex items-start gap-2.5 text-left bubble-pop">
+                ${q.staffPhotoUrl
+                  ? `<img src="${escapeHtml(formatImageUrl(q.staffPhotoUrl))}" onerror="this.style.display='none'" class="w-11 h-11 rounded-full object-cover border-2 border-xmas-gold shrink-0" />`
+                  : `<div class="w-11 h-11 rounded-full bg-xmas-gold text-xmas-green flex items-center justify-center font-black text-base shrink-0">${escapeHtml((q.staffName || '社').slice(0, 1))}</div>`
+                }
+                <div class="glass-ivory rounded-2xl p-3 flex-1 shadow-lg">
+                  <div class="text-[10px] font-bold text-xmas-red">${escapeHtml(q.staffName || '社員さん')}</div>
+                  <div class="text-xs font-extrabold text-gray-900 leading-snug">${escapeHtml(q.staffComment || '')}</div>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      // answering フェーズ
+      if (myAns) {
+        container.innerHTML = `
+          <div class="text-center py-8">
+            <div class="text-5xl mb-3">✅</div>
+            <h3 class="text-xl font-black text-emerald-300 mb-2">回答を送信しました！</h3>
+            <p class="text-xs text-xmas-ivory/75 mb-4">あなたの回答：<strong class="text-white text-sm">${escapeHtml(String(myAns.value))}${q.type === 'near' ? escapeHtml(q.unit || '') : ''}</strong></p>
+            <p class="text-[11px] text-xmas-ivory/60">タイム: ${(myAns.timeMs / 1000).toFixed(2)} 秒<br />発表までお待ちください🎄</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (q.type === 'choice') {
+        container.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="text-xmas-goldLight font-bold">Q${q.id}</span>
+              <span class="px-2 py-0.5 rounded bg-xmas-gold text-xmas-green font-black">${q.points} pt</span>
+            </div>
+            <h3 class="font-bold text-base leading-snug mb-4">${escapeHtml(q.question)}</h3>
+            <div class="flex flex-col gap-3">
+              ${q.options.map((opt) => `
+                <button onclick="app.submitAnswer('${escapeAttr(opt)}')"
+                  class="w-full py-4 px-4 rounded-2xl bg-white text-xmas-green font-extrabold text-left text-base shadow-md border-2 border-transparent hover:border-xmas-gold active:scale-95 transition">
+                  ${escapeHtml(opt)}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="text-xmas-goldLight font-bold">Q${q.id} ニアピン</span>
+              <span class="px-2 py-0.5 rounded bg-xmas-gold text-xmas-green font-black">最大${q.points} pt</span>
+            </div>
+            <h3 class="font-bold text-base leading-snug mb-4">${escapeHtml(q.question)}</h3>
+            <div class="flex items-center gap-2 mb-4">
+              <input id="player-near-input" type="number" inputmode="numeric" placeholder="数値を入力"
+                class="flex-1 px-4 py-4 rounded-2xl bg-white text-gray-900 font-black text-center text-2xl focus:outline-none focus:ring-4 focus:ring-xmas-gold" />
+              <span class="text-xl font-black text-xmas-goldLight">${escapeHtml(q.unit || '')}</span>
+            </div>
+            <button onclick="app.submitNearAnswer()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-xmas-gold to-amber-500 text-xmas-green font-black text-lg shadow-lg active:scale-95 transition">
+              この数値で回答！
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    function renderEditor() {
+      const container = document.getElementById('editor-questions-list');
+      if (!container) return;
+      container.innerHTML = state.questions.map((q, idx) => `
+        <div class="p-4 rounded-2xl bg-black/30 border border-xmas-gold/25 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="font-black text-xmas-gold">Q${q.id}</span>
+              <select data-qidx="${idx}" data-field="type" class="px-2 py-1 rounded bg-white text-black font-bold text-xs">
+                <option value="choice" ${q.type === 'choice' ? 'selected' : ''}>4択</option>
+                <option value="near" ${q.type === 'near' ? 'selected' : ''}>ニアピン</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label>配点:</label>
+              <input data-qidx="${idx}" data-field="points" type="number" value="${q.points}" class="w-16 px-2 py-1 rounded bg-white text-black font-bold" />
+            </div>
+          </div>
+          <input data-qidx="${idx}" data-field="question" type="text" value="${escapeAttr(q.question)}" placeholder="問題文" class="w-full px-3 py-2 rounded-xl bg-white/95 text-black font-bold text-sm" />
+          <input data-qidx="${idx}" data-field="imageUrl" type="text" value="${escapeAttr(q.imageUrl || '')}" placeholder="問題画像URL（GoogleドライブのURLもそのままOK）" class="w-full px-3 py-1.5 rounded-xl bg-white/80 text-black text-xs" />
+       <input data-qidx="${idx}" data-field="explainImageUrl" type="text" value="${escapeAttr(q.explainImageUrl || '')}" placeholder="解説用画像URL（正解発表時に表示・GoogleドライブもOK）" class="w-full px-3 py-1.5 rounded-xl bg-emerald-50 text-black text-xs" />
+          ${q.type === 'choice' ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${q.options.map((opt, oIdx) => `
+                <input data-qidx="${idx}" data-opt="${oIdx}" type="text" value="${escapeAttr(opt)}" class="px-3 py-1.5 rounded-lg bg-white/90 text-black text-xs" placeholder="選択肢${oIdx + 1}" />
+              `).join('')}
+            </div>
+            <div class="flex items-center gap-2 text-xs">
+              <label class="text-emerald-300 font-bold shrink-0">正解テキスト:</label>
+              <input data-qidx="${idx}" data-field="correctAnswer" type="text" value="${escapeAttr(q.correctAnswer || '')}" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-50 text-black font-bold text-xs" />
+            </div>
+          ` : `
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <label class="text-emerald-300 font-bold">正解数値:</label>
+              <input data-qidx="${idx}" data-field="correctNumber" type="number" value="${q.correctNumber ?? 0}" class="w-20 px-2 py-1 rounded bg-emerald-50 text-black font-bold" />
+              <label>単位:</label>
+              <input data-qidx="${idx}" data-field="unit" type="text" value="${escapeAttr(q.unit || '')}" class="w-16 px-2 py-1 rounded bg-white text-black font-bold" />
+            </div>
+          `}
+          ${(q.id >= 13 || q.id === 8 || q.id === 9) ? `
+            <div class="mt-1 pt-2 border-t border-white/10 flex flex-col gap-2">
+              <div class="text-[11px] font-bold text-xmas-goldLight">💬 社員さんの吹き出し演出設定</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input data-qidx="${idx}" data-field="staffName" type="text" value="${escapeAttr(q.staffName || '')}" placeholder="社員さんの名前（例：松谷さん）" class="px-3 py-1.5 rounded-lg bg-amber-50 text-black text-xs font-bold" />
+                <input data-qidx="${idx}" data-field="staffPhotoUrl" type="text" value="${escapeAttr(q.staffPhotoUrl || '')}" placeholder="顔写真URL（任意・空欄なら頭文字アイコン）" class="px-3 py-1.5 rounded-lg bg-amber-50 text-black text-xs" />
+              </div>
+              <input data-qidx="${idx}" data-field="staffComment" type="text" value="${escapeAttr(q.staffComment || '')}" placeholder="正解発表時に吹き出しで表示するセリフ" class="w-full px-3 py-1.5 rounded-lg bg-amber-50 text-black text-xs font-bold" />
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderDraftBoard() {
+      const container = document.getElementById('draft-ranking-list');
+      if (!container) return;
+      const lb = getLeaderboard();
+      const claimedCount = lb.slice(0, 8).filter((p) => p.prizeClaimed).length;
+      const countEl = document.getElementById('draft-claimed-count');
+      if (countEl) countEl.textContent = claimedCount;
+
+      if (lb.length === 0) {
+        container.innerHTML = `<div class="col-span-2 text-center text-sm text-xmas-ivory/60 py-12">まだ参加者がいません。</div>`;
+        return;
+      }
+
+      container.innerHTML = lb.map((p, idx) => {
+        const rank = idx + 1;
+        const isPrize = rank <= 8;
+        const claimed = !!p.prizeClaimed;
+        const badgeStyle = rank === 1 ? 'bg-amber-400 text-black' :
+                           rank === 2 ? 'bg-slate-200 text-black' :
+                           rank === 3 ? 'bg-amber-700 text-white' :
+                           isPrize ? 'bg-xmas-redBright text-white' : 'bg-white/15 text-white';
+        return `
+          <div class="flex items-center justify-between gap-3 p-4 rounded-2xl border-2 transition ${claimed ? 'bg-emerald-950/70 border-emerald-400/50 opacity-75' : isPrize ? 'bg-white/12 border-xmas-gold' : 'bg-black/25 border-white/10'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl ${badgeStyle} font-black text-lg flex items-center justify-center shrink-0">${rank}</div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-base truncate">${escapeHtml(p.name)}</div>
+                <div class="text-xs text-xmas-ivory/75">
+                  <strong class="text-xmas-gold">${p.score} pt</strong> ・ 回答累計 ${(p.totalTimeMs / 1000).toFixed(2)} 秒
+                </div>
+              </div>
+            </div>
+            ${isPrize ? `
+              <button onclick="app.togglePrizeClaimed('${p.id}')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold shrink-0 transition ${claimed ? 'bg-emerald-500 text-black' : 'bg-xmas-gold text-xmas-green hover:brightness-110'}">
+                ${claimed ? '✅ 獲得済み' : `🎁 ${rank}番目・選択`}
+              </button>
+            ` : `<span class="text-xs text-white/40 shrink-0">${rank}位</span>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function manageTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      const display = document.getElementById('host-timer-display');
+      if (!display) return;
+      if (state.gameState.phase !== 'answering' || !state.gameState.questionStartTime) {
+        display.textContent = '受付開始からの経過: -- 秒';
+        return;
+      }
+      timerInterval = setInterval(() => {
+        const sec = ((Date.now() - state.gameState.questionStartTime) / 1000).toFixed(1);
+        display.textContent = `受付開始からの経過: ${sec} 秒`;
+      }, 200);
+    }
+
+    // =============================
+    // 操作アクション (window.app)
+    // =============================
+    window.app = {
+      switchView(v) {
+        state.view = v;
+        ['landing', 'player', 'host'].forEach((id) => {
+          document.getElementById(`view-${id}`).classList.toggle('hidden', id !== v);
+        });
+        renderAll();
+      },
+
+      setHostTab(tab) {
+        state.hostTab = tab;
+        ['live', 'qr', 'draft', 'edit'].forEach((t) => {
+          const panel = document.getElementById(`host-tab-${t}`);
+          if (panel) panel.classList.toggle('hidden', t !== tab);
+          const btn = document.getElementById(`tab-${t}`);
+          if (btn) {
+            btn.className = t === tab
+              ? 'px-4 py-2 rounded-xl font-bold text-sm bg-xmas-gold text-xmas-green transition'
+              : 'px-4 py-2 rounded-xl font-bold text-sm bg-white/10 text-white hover:bg-white/20 transition';
+          }
+        });
+        if (tab === 'edit') renderEditor();
+        if (tab === 'qr') setupQRCode();
+        if (tab === 'draft') renderDraftBoard();
+      },
+
+      async togglePrizeClaimed(playerId) {
+        const p = state.players[playerId];
+        if (!p) return;
+        const nextVal = !p.prizeClaimed;
+        p.prizeClaimed = nextVal;
+        if (!useLocalFallback && user) {
+          await updateDoc(doc(colPlayersRef(), playerId), { prizeClaimed: nextVal });
+        }
+        renderDraftBoard();
+      },
+
+      async joinGame() {
+        const input = document.getElementById('player-name-input');
+        const name = input.value.trim();
+        if (!name) {
+          showToast('ニックネームを入力してください', 'error');
+          return;
+        }
+        const pid = 'p_' + Math.random().toString(36).slice(2, 10);
+        state.myPlayerId = pid;
+        state.myPlayerName = name;
+        localStorage.setItem('xmas_quiz_pid', pid);
+        localStorage.setItem('xmas_quiz_pname', name);
+
+        const pData = { name, joinedAt: Date.now() };
+        state.players[pid] = { id: pid, ...pData };
+
+        document.getElementById('player-join-box').classList.add('hidden');
+        document.getElementById('player-active-box').classList.remove('hidden');
+        document.getElementById('player-display-name').textContent = name;
+
+        if (!useLocalFallback && user) {
+          await setDoc(doc(colPlayersRef(), pid), pData);
+        }
+        showToast(`${name}さん、エントリー完了！🎄`, 'success');
+        renderAll();
+      },
+
+      async setPhase(phase) {
+        const patch = {
+          ...state.gameState,
+          phase,
+          updatedAt: Date.now()
+        };
+        if (phase === 'answering') {
+          patch.questionStartTime = Date.now();
+        }
+        state.gameState = patch;
+        if (!useLocalFallback && user) {
+          await setDoc(docGameRef(), patch);
+        }
+        renderAll();
+      },
+
+      async selectQuestion(idx) {
+        if (idx < 0 || idx >= state.questions.length) return;
+        const patch = {
+          ...state.gameState,
+          currentIndex: idx,
+          phase: 'waiting',
+          questionStartTime: null,
+          updatedAt: Date.now()
+        };
+        state.gameState = patch;
+        if (!useLocalFallback && user) {
+          await setDoc(docGameRef(), patch);
+        }
+        renderAll();
+      },
+
+      prevQuestion() {
+        const idx = Math.max(0, (state.gameState.currentIndex || 0) - 1);
+        this.selectQuestion(idx);
+      },
+
+      nextQuestion() {
+        const idx = (state.gameState.currentIndex || 0) + 1;
+        if (idx >= state.questions.length) {
+          this.setPhase('ranking');
+          return;
+        }
+        this.selectQuestion(idx);
+      },
+
+      async submitAnswer(value) {
+        if (!state.myPlayerId) return;
+        const q = state.questions[state.gameState.currentIndex];
+        const key = `${q.id}_${state.myPlayerId}`;
+        if (state.answers[key]) return;
+
+        const timeMs = state.gameState.questionStartTime
+          ? Math.max(100, Date.now() - state.gameState.questionStartTime)
+          : 5000;
+
+        const payload = {
+          playerId: state.myPlayerId,
+          qId: q.id,
+          value,
+          timeMs,
+          submittedAt: Date.now()
+        };
+        state.answers[key] = payload;
+        if (!useLocalFallback && user) {
+          await setDoc(doc(colAnswersRef(), key), payload);
+        }
+        renderAll();
+      },
+
+      submitNearAnswer() {
+        const input = document.getElementById('player-near-input');
+        if (!input || input.value === '') {
+          showToast('数値を入力してください', 'error');
+          return;
+        }
+        this.submitAnswer(Number(input.value));
+      },
+
+      async saveAllQuestions() {
+        const copy = JSON.parse(JSON.stringify(state.questions));
+        document.querySelectorAll('#editor-questions-list input, #editor-questions-list select').forEach((el) => {
+          const idx = Number(el.dataset.qidx);
+          const field = el.dataset.field;
+          const optIdx = el.dataset.opt;
+          if (field) {
+            if (field === 'points' || field === 'correctNumber') {
+              copy[idx][field] = Number(el.value);
+            } else {
+              copy[idx][field] = el.value;
+            }
+          } else if (optIdx !== undefined) {
+            copy[idx].options[Number(optIdx)] = el.value;
+          }
+        });
+        state.questions = copy;
+        if (!useLocalFallback && user) {
+          await setDoc(docQuestionsRef(), { items: copy });
+        }
+        showToast('全20問の変更を保存・同期しました！', 'success');
+        renderAll();
+      },
+
+      async addDummyPlayers() {
+        const sampleNames = ['トナカイ佐藤', 'サンタ高橋', 'ツリー鈴木', 'リース田中', 'ケーキ伊藤', 'ベル渡辺', 'リボン山本', 'ギフト中村'];
+        const q = state.questions[state.gameState.currentIndex];
+        for (let i = 0; i < 5; i++) {
+          const pid = 'dummy_' + Math.random().toString(36).slice(2, 8);
+          const name = sampleNames[Math.floor(Math.random() * sampleNames.length)] + (Math.floor(Math.random() * 90) + 10);
+          const pData = { name, joinedAt: Date.now() };
+          state.players[pid] = { id: pid, ...pData };
+          if (!useLocalFallback && user) {
+            await setDoc(doc(colPlayersRef(), pid), pData);
+          }
+
+          // 回答受付中ならダミー回答も入れる
+          if (state.gameState.phase === 'answering' || state.gameState.phase === 'reveal') {
+            const key = `${q.id}_${pid}`;
+            const val = q.type === 'near'
+              ? Math.max(0, Number(q.correctNumber) + Math.floor(Math.random() * 14) - 7)
+              : q.options[Math.floor(Math.random() * q.options.length)];
+            const ansData = {
+              playerId: pid, qId: q.id, value: val,
+              timeMs: Math.floor(Math.random() * 9000) + 1200,
+              submittedAt: Date.now()
+            };
+            state.answers[key] = ansData;
+            if (!useLocalFallback && user) {
+              await setDoc(doc(colAnswersRef(), key), ansData);
+            }
+          }
+        }
+        showToast('ダミー参加者5名を追加しました！', 'success');
+        renderAll();
+      },
+
+      confirmResetGame() {
+        openModal(
+          'データの完全リセット',
+          'すべての参加者・回答データ・スコアをリセットしてQ1の待機画面に戻します。よろしいですか？',
+          async () => {
+            state.players = {};
+            state.answers = {};
+            state.gameState = { phase: 'waiting', currentIndex: 0, questionStartTime: null, updatedAt: Date.now() };
+
+            if (!useLocalFallback && user) {
+              await setDoc(docGameRef(), state.gameState);
+              const pSnap = await getDocs(colPlayersRef());
+              for (const d of pSnap.docs) await deleteDoc(d.ref);
+              const aSnap = await getDocs(colAnswersRef());
+              for (const d of aSnap.docs) await deleteDoc(d.ref);
+            }
+            showToast('ゲームデータをリセットしました', 'info');
+            renderAll();
+          }
+        );
+      },
+
+       copyShareUrl() {
+        const input = document.getElementById('share-url-input');
+        input.select();
+        document.execCommand('copy');
+        showToast('参加用URLをコピーしました！', 'success');
+      },
+
+      exportCsv() {
+        const lb = getLeaderboard();
+        if (lb.length === 0) {
+          showToast('書き出す参加者データがありません', 'error');
+          return;
+        }
+
+        // CSVのセル値を安全にエスケープ
+        const csvCell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+        // 1行目：ヘッダー
+        const headers = ['順位', 'ニックネーム', 'スコア', '正解数', '累計回答時間(秒)', '景品獲得'];
+        state.questions.forEach((q) => {
+          headers.push(`Q${q.id}_回答`, `Q${q.id}_判定`);
+        });
+
+        const rows = [headers.map(csvCell).join(',')];
+
+        // 2行目以降：参加者ごとのデータ
+        lb.forEach((p, idx) => {
+          const cols = [
+            idx + 1,
+            p.name,
+            p.score,
+            p.correctCount,
+            (p.totalTimeMs / 1000).toFixed(2),
+            p.prizeClaimed ? '獲得済み' : ''
+          ];
+
+          state.questions.forEach((q) => {
+            const ans = state.answers[`${q.id}_${p.id}`];
+            if (!ans) {
+              cols.push('', '未回答');
+            } else {
+              const res = computeScoreForAnswer(q, ans.value);
+              cols.push(ans.value, res.isCorrect ? `○(+${res.points})` : '×');
+            }
+          });
+
+          rows.push(cols.map(csvCell).join(','));
+        });
+
+        // 文字化け防止のためBOM付きUTF-8でダウンロード
+        const bom = '\uFEFF';
+        const blob = new Blob([bom + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `shirucafe_xmas_quiz_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+
+        showToast('CSVファイルをダウンロードしました！', 'success');
+      }
+    };
+
+    // =============================
+    // ユーティリティ
+    // =============================
+    function setupQRCode() {
+      const base = window.location.href.split('?')[0];
+      const url = `${base}?mode=player`;
+      document.getElementById('share-url-input').value = url;
+      if (qrGenerated) return;
+      const box = document.getElementById('qrcode-canvas');
+      box.innerHTML = '';
+      new QRCode(box, { text: url, width: 220, height: 220, colorDark: '#0f2d25', colorLight: '#ffffff' });
+      qrGenerated = true;
+    }
+
+    function updateSyncBadge(status) {
+      const dot = document.getElementById('sync-dot');
+      const txt = document.getElementById('sync-text');
+      if (status === 'online') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = 'リアルタイム同期中';
+      } else if (status === 'local') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        txt.textContent = 'プレビューモード';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-yellow-400 animate-pulse';
+        txt.textContent = '接続中...';
+      }
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-800 border-red-400' : type === 'success' ? 'bg-emerald-800 border-emerald-400' : 'bg-xmas-greenLight border-xmas-gold';
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-white text-sm font-bold shadow-xl transition-all ${bg}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function openModal(title, message, onOk) {
+      const modal = document.getElementById('custom-modal');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+      document.getElementById('modal-cancel').onclick = close;
+      document.getElementById('modal-ok').onclick = () => { close(); onOk(); };
+    }
+
+    function createSnowflakes() {
+      const container = document.getElementById('snow-container');
+      const chars = ['❄', '❅', '•'];
+      for (let i = 0; i < 24; i++) {
+        const flake = document.createElement('div');
+        flake.className = 'snowflake';
+        flake.textContent = chars[i % chars.length];
+        flake.style.left = Math.random() * 100 + 'vw';
+        flake.style.fontSize = (Math.random() * 14 + 8) + 'px';
+        flake.style.animationDuration = (Math.random() * 8 + 7) + 's';
+        flake.style.animationDelay = (Math.random() * 5) + 's';
+        container.appendChild(flake);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/`/g, '&#096;');
+    }
+
+    // ★ここに組み込みます（escapeAttr と window.addEventListener の間）
+    function formatImageUrl(url) {
+      if (!url) return '';
+      const trimmed = url.trim();
+      const m1 = trimmed.match(/drive\.google\.com\/file\/d\/([^\/?]+)/);
+      if (m1) return `https://lh3.googleusercontent.com/d/${m1[1]}`;
+      const m2 = trimmed.match(/drive\.google\.com\/open\?id=([^&]+)/);
+      if (m2) return `https://lh3.googleusercontent.com/d/${m2[1]}`;
+      return trimmed;
+    }
+    
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
